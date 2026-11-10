@@ -16,7 +16,12 @@ Configurações.
 
 - **Tipos de WI pai**: os tipos de work item em que o grupo funciona como US (por padrão User Story,
   Technical Story e Bug; inclua **Rotina** se usar [rotinas internas](Rotinas-internas.md)).
-- **Tipo de task**: o tipo onde as horas são apontadas (por padrão Task).
+- **Tipo de task**: o tipo onde as horas são apontadas (por padrão Task) e o das tasks que o TicTask
+  cria.
+- **Também apontar direto em**: outros tipos que recebem horas como uma task, sem task embaixo. Use com
+  **Bug** quando o time trata bug como task (Bug filho da User Story): veja
+  [Bug tratado como task](Preparar-o-processo.md#bug-tratado-como-task). Um tipo marcado aqui sai de
+  *Tipos de WI pai*.
 - **Gestores adicionais**: e-mails que também são gestores.
 - **Registrar na discussão**: cada apontamento vira um comentário na task.
 - **Gravar o Original Estimate** (padrão ligado): a estimativa pedida numa task sem estimativa, e a das

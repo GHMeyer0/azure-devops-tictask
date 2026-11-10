@@ -5,6 +5,7 @@ import { canEdit, deleteEntry, editEntry, logTime, startTimer, taskCtx, type Ctx
 import { ACTIVE_STATES } from "../common/domain/state";
 import { loadEntries } from "../common/data/crossProject";
 import { peekSettings } from "../common/data/settingsRepo";
+import { taskTypesOf } from "../common/domain/settings";
 import { lastEntryByWorkItem, sum } from "../common/domain/aggregate";
 import { addDays, businessDaysBetween, daysBetween, formatDateBr, formatMinutes, toLocalDate, toLocalTime, weekStart } from "../common/domain/time";
 import { buildTodayTree, groupByParent, idleTasks, type ParentRef, type TodayGroup } from "../common/domain/tree";
@@ -81,7 +82,7 @@ async function loadData(ctx: Ctx): Promise<Data> {
   const { pauseStates, active: activeState } = ctx.settings.states;
   const [{ entries }, mine] = await Promise.all([
     loadEntries(ctx, addDays(today, -30), today, { allProjects: true, others: false, manager: false }),
-    myTasksInStates(null, ctx.settings.taskType, [...new Set([...pauseStates, activeState, ...ACTIVE_STATES])], 200),
+    myTasksInStates(null, taskTypesOf(ctx.settings), [...new Set([...pauseStates, activeState, ...ACTIVE_STATES])], 200),
   ]);
   const statesOf = new Map<number, StateSettings>();
   await Promise.all(
@@ -118,7 +119,7 @@ async function loadData(ctx: Ctx): Promise<Data> {
     const projectId = todayEntries.find((e) => (taskParent.has(e.workItemId) ? taskParent.get(e.workItemId) : e.parentId) === id)?.projectId;
     return (projectId && peekSettings(projectId)) || ctx.settings;
   };
-  const idle = new Map(children.map(([id, c]) => [id, idleTasks(c, ctx.user, settingsOfParent(id).taskType, settingsOfParent(id).states, logged)]));
+  const idle = new Map(children.map(([id, c]) => [id, idleTasks(c, ctx.user, taskTypesOf(settingsOfParent(id)), settingsOfParent(id).states, logged)]));
   return { entries, paused, pauseReason, forgotten, parents, taskParent, idle };
 }
 

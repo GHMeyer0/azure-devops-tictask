@@ -7,7 +7,7 @@ import { listPresence, publishPaused } from "./data/presenceRepo";
 import { clearTimer, getTimer, isOlder, readTimerDoc, saveTimer, timerOf } from "./data/timerRepo";
 import { openDialog, type LogDraft, type LogResult, type NewTaskInput } from "./dialogs";
 import { applyCreate, applyDelete, applyEdit, completedOf, currentRemaining, needsEstimate, withEntry } from "./domain/remaining";
-import { buildTaskTitle, CORRECTION, findActivity, guessActivity, reasonsOf } from "./domain/settings";
+import { buildTaskTitle, concludesAsResolved, CORRECTION, findActivity, guessActivity, reasonsOf, taskTypesOf } from "./domain/settings";
 import { decideParentStart, decideStart, isClosedState } from "./domain/state";
 import { statesFor } from "./wit/typeStates";
 import { addMinutesToTime, combineLocal, daysBetween, firstOpenDate, formatDateBr, formatMinutes, minutesBetweenTimes, minutesToHours, segmentsMs, toLocalDate, toLocalTime } from "./domain/time";
@@ -60,15 +60,17 @@ export async function taskCtx(ctx: Ctx, task: { project?: string; type?: string 
  * from the project's configuration (not from states already adapted to another type).
  */
 export async function forType(ctx: Ctx, type: string): Promise<Ctx> {
-  const states = await statesFor(ctx.projectName, type, peekSettings(ctx.projectId)?.states ?? ctx.settings.states);
+  const base = peekSettings(ctx.projectId) ?? ctx.settings;
+  const states = await statesFor(ctx.projectName, type, base.states, concludesAsResolved(base, type));
   return { ...ctx, settings: { ...ctx.settings, states } };
 }
 
 const snapshot = (t: TaskInfo): WorkItemSnapshot => ({ original: t.original, remaining: t.remaining, completed: t.completed, state: t.state });
 const now = () => new Date().toISOString();
 
+/** A type hours are logged on directly: the task type, or another one set as task (e.g. Bug). */
 export function isTask(ctx: Ctx, t: { type: string }): boolean {
-  return t.type === ctx.settings.taskType;
+  return taskTypesOf(ctx.settings).includes(t.type);
 }
 
 export function defaultActivityFor(ctx: Ctx, task: TaskInfo): string {

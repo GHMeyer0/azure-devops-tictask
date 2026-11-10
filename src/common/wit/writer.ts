@@ -3,7 +3,7 @@ import { isDescriptionRequired } from "../errors";
 import { withRetry } from "../retry";
 import { SDK, toast } from "../sdk";
 import type { TaskInfo } from "../domain/types";
-import { applyWithRetry, F, INFO_FIELDS, toTaskInfo, type FieldChanges } from "./witService";
+import { applyWithRetry, F, INFO_FIELDS, onlyFieldsOfType, toTaskInfo, type FieldChanges } from "./witService";
 
 /**
  * Writes hours/state to work items. The item open in the form is changed through the form
@@ -58,8 +58,9 @@ export function formWriter(form: IWorkItemFormService, formId: number): WorkItem
     async apply(id, compute) {
       if (id !== formId) return restWriter.apply(id, compute);
       const before = await readForm(form);
-      const changes = compute(before);
-      if (!changes) return { before, after: before };
+      const computed = compute(before);
+      const changes = computed && (await onlyFieldsOfType(before, computed));
+      if (!changes || !Object.keys(changes).length) return { before, after: before };
       const values: Record<string, Object> = {};
       const previous: Record<string, Object> = {};
       const put = (field: string, value: Object, old: unknown) => ((values[field] = value), (previous[field] = (old ?? "") as Object));

@@ -30,6 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   activities: DEFAULT_ACTIVITIES,
   parentTypes: ["User Story", "Technical Story", "Bug", "Product Backlog Item", "Issue"],
   taskType: "Task",
+  taskTypes: ["Task"],
   titleWithActivityPrefix: false,
   lockDays: 7,
   postComment: false,
@@ -61,6 +62,35 @@ export const DEFAULT_SETTINGS: Settings = {
   },
 };
 
+/** Types hours are logged on directly: the task type first, then the other ones (e.g. Bug). */
+export function taskTypesOf(settings: Pick<Settings, "taskType" | "taskTypes">): string[] {
+  return [...new Set([settings.taskType, ...(settings.taskTypes ?? [])].filter(Boolean))];
+}
+
+/**
+ * The other types logged on as tasks (e.g. a Bug managed with tasks) are concluded in their
+ * "Resolved" state when they have one: in Agile and CMMI the developer resolves the bug and the
+ * tester closes it. The task type itself keeps Closed.
+ */
+export function concludesAsResolved(settings: Pick<Settings, "taskType" | "taskTypes">, type: string): boolean {
+  return type !== settings.taskType && taskTypesOf(settings).includes(type);
+}
+
+/**
+ * States that mean "not open" for the task lists (my open tasks, the task picker): the closed ones,
+ * plus Resolved when another type is logged on as a task (a resolved Bug is done for its developer).
+ */
+export function notOpenStates(settings: Pick<Settings, "taskType" | "taskTypes" | "states">): string[] {
+  const extra = taskTypesOf(settings).length > 1 ? ["Resolved"] : [];
+  return [...new Set([...settings.states.closedStates, ...extra])];
+}
+
+/** WI pai types: the configured ones that are not logged on as tasks. */
+export function parentTypesOf(settings: Pick<Settings, "taskType" | "taskTypes" | "parentTypes">): string[] {
+  const tasks = taskTypesOf(settings);
+  return settings.parentTypes.filter((t) => !tasks.includes(t));
+}
+
 /** Fills fields missing from a stored settings document (older versions) with defaults. */
 export function mergeSettings(input: Partial<Settings> | undefined | null): Settings {
   if (!input) return structuredClone(DEFAULT_SETTINGS);
@@ -70,6 +100,8 @@ export function mergeSettings(input: Partial<Settings> | undefined | null): Sett
     ...structuredClone(DEFAULT_SETTINGS),
     ...stored,
     activities: stored.activities?.length ? stored.activities : structuredClone(DEFAULT_ACTIVITIES),
+    // Before 0.12 there was only the task type.
+    taskTypes: stored.taskTypes?.length ? stored.taskTypes : [stored.taskType ?? DEFAULT_SETTINGS.taskType],
     states: { ...structuredClone(DEFAULT_SETTINGS.states), ...(stored.states ?? {}) },
     chat: { ...DEFAULT_SETTINGS.chat, ...(stored.chat ?? {}) },
   };

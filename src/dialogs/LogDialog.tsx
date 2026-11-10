@@ -3,7 +3,7 @@ import { CheckmarkRegular, SaveRegular } from "@fluentui/react-icons";
 import { useEffect, useMemo, useState } from "react";
 import type { LogRequest, LogResult } from "../common/dialogs";
 import { applyCreate, applyEdit, needsEstimate } from "../common/domain/remaining";
-import { guessActivity } from "../common/domain/settings";
+import { concludesAsResolved, guessActivity, notOpenStates, taskTypesOf } from "../common/domain/settings";
 import { isClosedState } from "../common/domain/state";
 import { addMinutesToTime, firstOpenDate, formatDateBr, formatHours, formatMinutes, hoursToMinutes, minutesBetweenTimes, minutesToHours, toLocalDate, toLocalTime } from "../common/domain/time";
 import { groupByParent, type ParentRef } from "../common/domain/tree";
@@ -55,7 +55,7 @@ export function LogDialog({ request, onDone }: { request: LogRequest; onDone: (r
   useEffect(() => {
     if (!task) return setClosedState(settings.states.closed);
     let current = true;
-    void statesFor(task.project ?? request.projectName, task.type, settings.states).then((s) => current && setClosedState(s.closed));
+    void statesFor(task.project ?? request.projectName, task.type, settings.states, concludesAsResolved(settings, task.type)).then((s) => current && setClosedState(s.closed));
     return () => {
       current = false;
     };
@@ -253,7 +253,7 @@ function TaskPicker({ request, value, onChange }: { request: LogRequest; value: 
     const handle = setTimeout(() => {
       setLoading(true);
       setError(null);
-      searchTasks(request.projectName, request.settings.taskType, request.settings.states.closedStates, query)
+      searchTasks(request.projectName, taskTypesOf(request.settings), notOpenStates(request.settings), query)
         .then(async (tasks) => setResults({ tasks, parents: await parentsOf(tasks).catch(() => new Map()) }))
         .catch((e) => setError(errorMessage(e)))
         .finally(() => setLoading(false));

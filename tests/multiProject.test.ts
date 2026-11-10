@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Ctx } from "../src/common/actions";
 import { DEFAULT_SETTINGS } from "../src/common/domain/settings";
 import type { ActiveTimer, TaskInfo, TimeEntry } from "../src/common/domain/types";
@@ -137,6 +137,9 @@ function put(e: TimeEntry): TimeEntry {
 }
 
 beforeEach(() => {
+  // The drafts are dated 05/11/2026 and Tiino locks entries after 3 days: "today" is the day after.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-06T15:00:00"));
   forgetRecentWrites();
   store.clear();
   items.clear();
@@ -150,6 +153,8 @@ beforeEach(() => {
   items.set(100, { id: 100, title: "História", type: "User Story", state: "New", original: null, remaining: null, completed: null, project: TIINO.name });
   items.set(11, { id: 11, title: "Desenvolvimento", type: "Task", state: "New", parentId: 100, original: 4, remaining: 4, completed: null, project: TIINO.name });
 });
+
+afterEach(() => vi.useRealTimers());
 
 describe("logging on a task of another project, from the Tiino page", () => {
   it("stores the entry in Infraestrutura and uses the Scrum states (In Progress, Committed)", async () => {

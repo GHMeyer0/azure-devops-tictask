@@ -152,7 +152,14 @@ export interface ChatSettings {
 export interface Settings {
   activities: ActivityDef[];
   parentTypes: string[];
+  /** Type of the tasks the extension creates (Criar tasks padrão, Iniciar on a WI pai). */
   taskType: string;
+  /**
+   * Types hours are logged on directly, like tasks: always `taskType`, plus e.g. Bug when the team
+   * manages bugs with tasks (a Bug as a child of the User Story, with no task under it). A type here
+   * is never treated as a WI pai, even if it is still in `parentTypes`.
+   */
+  taskTypes: string[];
   /** Prefix task titles with the activity name ("Revisão: Revisão de PR"). */
   titleWithActivityPrefix: boolean;
   /** Days after which an entry can no longer be edited/deleted. */

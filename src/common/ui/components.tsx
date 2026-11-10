@@ -21,13 +21,14 @@ import {
 } from "@fluentui/react-components";
 import { CheckmarkRegular, DeleteRegular, EditRegular, PauseRegular, PlayRegular } from "@fluentui/react-icons";
 import { WorkItemTrackingServiceIds, type IWorkItemFormNavigationService } from "azure-devops-extension-api/WorkItemTracking";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { Breakdown } from "../domain/aggregate";
 import { completedMismatch, consumption } from "../domain/remaining";
 import { formatClock, formatDateBr, formatHours, formatMinutes, toLocalDate, toLocalTime } from "../domain/time";
 import { isForgotten } from "../domain/timer";
 import type { ActiveTimer, Settings, TaskInfo, TimeEntry, WorkItemSnapshot } from "../domain/types";
 import { SDK } from "../sdk";
+import { F, typeHasField } from "../wit/witService";
 import { PageCard } from "./page";
 
 const useStyles = makeStyles({
@@ -85,12 +86,25 @@ export function ErrorBar({ error }: { error: string | null }) {
  * entry), with a button that sets it from the entries.
  */
 export function CompletedMismatchBar({ tasks, entries, busy, onAdjust }: {
-  tasks: Pick<TaskInfo, "id" | "completed">[];
+  tasks: (Pick<TaskInfo, "id" | "completed"> & Partial<Pick<TaskInfo, "type" | "project">>)[];
   entries: TimeEntry[];
   busy?: boolean;
   onAdjust: (taskIds: number[]) => void;
 }) {
+  // Types without Completed Work (e.g. Bug and Task in Scrum) keep the hours only in the entries.
+  const [noCompleted, setNoCompleted] = useState<Set<number>>(new Set());
+  const typesKey = tasks.map((t) => `${t.id}:${t.project ?? ""}:${t.type ?? ""}`).join("|");
+  useEffect(() => {
+    let alive = true;
+    void Promise.all(tasks.map(async (t) => (t.type && !(await typeHasField({ type: t.type, project: t.project }, F.completed)) ? t.id : null))).then(
+      (ids) => alive && setNoCompleted(new Set(ids.filter((id): id is number => id !== null))),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [typesKey]);
   const wrong = tasks
+    .filter((t) => !noCompleted.has(t.id))
     .map((t) => ({ id: t.id, completed: t.completed, sum: completedMismatch(t.completed, entries.filter((e) => e.workItemId === t.id)) }))
     .filter((t): t is { id: number; completed: number | null; sum: number } => t.sum !== null);
   if (!wrong.length) return null;

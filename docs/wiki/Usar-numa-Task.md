@@ -192,6 +192,9 @@ stateDiagram-v2
 | Apontar manualmente numa task **New** | A task vai para **Stopped** |
 | Iniciar ou apontar numa task **Closed** | Pede confirmação e reabre (ou bloqueia, conforme a configuração) |
 
+Num Bug tratado como task, **Concluir** leva para **Resolved** quando o Bug tem esse estado, e pausar só
+muda o estado se o Bug tiver **Stopped**: veja [Bug tratado como task](Preparar-o-processo.md#bug-tratado-como-task).
+
 Os estados usados são configuráveis em
 [Configurações › Estados e motivos](Configurar-o-TicTask.md#estados-e-motivos). O processo precisa ter
 o estado de pausa (por padrão **Stopped**): veja [Preparar o processo](Preparar-o-processo.md).

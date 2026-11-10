@@ -106,7 +106,7 @@ describe("idleTasks", () => {
       task({ id: 6, assignedTo: undefined }),
       task({ id: 7, state: "Stopped", assignedTo: { displayName: "Ana", email: "ANA@X.COM" } }),
     ];
-    expect(idleTasks(children, me, "Task", DEFAULT_SETTINGS.states, new Set([1])).map((t) => t.id)).toEqual([2, 7]);
+    expect(idleTasks(children, me, ["Task"], DEFAULT_SETTINGS.states, new Set([1])).map((t) => t.id)).toEqual([2, 7]);
   });
 
   it("matches the assignee by id or e-mail", () => {

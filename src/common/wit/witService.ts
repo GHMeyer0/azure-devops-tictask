@@ -142,7 +142,8 @@ export async function updateWorkItem(id: number, changes: FieldChanges, expected
 export async function applyWithRetry(id: number, compute: (current: TaskInfo) => FieldChanges | null): Promise<{ before: TaskInfo; after: TaskInfo }> {
   for (let attempt = 0; ; attempt++) {
     const before = await withRetry(() => getWorkItem(id));
-    const changes = compute(before);
+    const computed = compute(before);
+    const changes = computed && (await onlyFieldsOfType(before, computed));
     if (!changes || !Object.keys(changes).length) return { before, after: before };
     try {
       // A retried save that had gone through fails the revision test and is recomputed below.
@@ -214,6 +215,37 @@ export function allowedActivities(projectName: string, taskType: string): Promis
   );
 }
 
+/** Reference names of the fields of a work item type (empty when they cannot be read). */
+export function typeFields(projectName: string, type: string): Promise<string[]> {
+  if (!projectName || !type) return Promise.resolve([]);
+  return cachedList(`fields/${projectName}/${type}`, () =>
+    witClient()
+      .getWorkItemTypeFieldsWithReferences(projectName, type)
+      .then((fields) => fields.map((f) => f.referenceName)),
+  );
+}
+
+/** The type of the item has the field (true when the type's fields cannot be read). */
+export async function typeHasField(item: Pick<TaskInfo, "project" | "type">, field: string): Promise<boolean> {
+  const fields = await typeFields(item.project ?? "", item.type);
+  return !fields.length || fields.includes(field);
+}
+
+/**
+ * The changes without the hour fields the item's type does not have: a type logged on as a task
+ * may lack some of them (in Scrum, Bug and Task have Remaining Work but no Completed Work nor
+ * Original Estimate), and the save would be refused. The entry keeps the hours.
+ */
+export async function onlyFieldsOfType(item: Pick<TaskInfo, "project" | "type">, changes: FieldChanges): Promise<FieldChanges> {
+  const hourFields = (["completed", "remaining", "original"] as const).filter((k) => changes[k] !== undefined);
+  if (!hourFields.length) return changes;
+  const fields = await typeFields(item.project ?? "", item.type);
+  if (!fields.length) return changes;
+  const out = { ...changes };
+  for (const k of hourFields) if (!fields.includes(F[k])) delete out[k];
+  return out;
+}
+
 /** Enabled work item types of the project (names, sorted). */
 export function workItemTypes(projectName: string): Promise<string[]> {
   return cachedList(`types/${projectName}`, () =>
@@ -269,27 +301,32 @@ export async function statesOfTypes(projectName: string, types: string[]): Promi
   return [...new Set(lists.flat())];
 }
 
+const esc = (s: string) => s.replace(/'/g, "''");
+/** WIQL condition on the work item type: one type, or several (Task and Bug managed with tasks). */
+const typeIs = (types: string | string[]) => {
+  const list = typeof types === "string" ? [types] : types;
+  return list.length === 1 ? `[System.WorkItemType] = '${esc(list[0])}'` : `[System.WorkItemType] IN (${list.map((t) => `'${esc(t)}'`).join(",")})`;
+};
+
 /** Tasks for the picker: open tasks assigned to me, or matching an id / title text. */
-export async function searchTasks(projectName: string, taskType: string, closedStates: string[], text: string): Promise<TaskInfo[]> {
+export async function searchTasks(projectName: string, taskTypes: string | string[], closedStates: string[], text: string): Promise<TaskInfo[]> {
   const q = text.trim();
-  const esc = (s: string) => s.replace(/'/g, "''");
   const notClosed = closedStates.length ? `AND [System.State] NOT IN (${closedStates.map((s) => `'${esc(s)}'`).join(",")})` : "";
   let filter: string;
   if (!q) filter = `AND [System.AssignedTo] = @Me ${notClosed}`;
   else if (/^#?\d+$/.test(q)) filter = `AND [System.Id] = ${q.replace("#", "")}`;
   else filter = `AND [System.Title] CONTAINS '${esc(q)}' ${notClosed}`;
-  const query = `SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.WorkItemType] = '${esc(taskType)}' ${filter} ORDER BY [System.ChangedDate] DESC`;
+  const query = `SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND ${typeIs(taskTypes)} ${filter} ORDER BY [System.ChangedDate] DESC`;
   const result = await witClient().queryByWiql({ query }, projectName, undefined, false, 50);
   const ids = result.workItems.map((w) => w.id);
   return ids.length ? getWorkItems(ids).then((list) => ids.map((id) => list.find((t) => t.id === id)!).filter(Boolean)) : [];
 }
 
 /** My tasks currently in one of `states` (e.g. Stopped/Waiting, or Active), in a project or (null) in all of them. */
-export async function myTasksInStates(projectName: string | null, taskType: string, states: string[], top = 50): Promise<TaskInfo[]> {
+export async function myTasksInStates(projectName: string | null, taskTypes: string | string[], states: string[], top = 50): Promise<TaskInfo[]> {
   if (!states.length) return [];
-  const esc = (s: string) => s.replace(/'/g, "''");
   const inProject = projectName ? "[System.TeamProject] = @project AND " : "";
-  const query = `SELECT [System.Id] FROM WorkItems WHERE ${inProject}[System.WorkItemType] = '${esc(taskType)}' AND [System.AssignedTo] = @Me AND [System.State] IN (${states.map((s) => `'${esc(s)}'`).join(",")}) ORDER BY [System.ChangedDate] DESC`;
+  const query = `SELECT [System.Id] FROM WorkItems WHERE ${inProject}${typeIs(taskTypes)} AND [System.AssignedTo] = @Me AND [System.State] IN (${states.map((s) => `'${esc(s)}'`).join(",")}) ORDER BY [System.ChangedDate] DESC`;
   const result = await witClient().queryByWiql({ query }, projectName ?? undefined, undefined, false, top);
   const ids = result.workItems.map((w) => w.id);
   return ids.length ? getWorkItems(ids) : [];

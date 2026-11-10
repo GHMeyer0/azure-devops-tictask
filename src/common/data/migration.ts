@@ -3,12 +3,12 @@ import { errorMessage } from "../errors";
 import { emit } from "../events";
 import { extensionFullId } from "../sdk";
 import { buildExport, prepareForImport, type ExportFile } from "../domain/exportFile";
-import { mergeSettings } from "../domain/settings";
+import { mergeSettings, taskTypesOf } from "../domain/settings";
 import { addDays, monthKeys, toLocalDate } from "../domain/time";
 import { syncCompleted, type Ctx } from "../actions";
 import { timeLogToEntries, type TimeLogRow } from "../domain/timelogImport";
 import type { Settings, TimeEntry } from "../domain/types";
-import { getExistingWorkItems, titlesOf } from "../wit/witService";
+import { F, getExistingWorkItems, titlesOf, typeHasField } from "../wit/witService";
 import { listMonth, saveEntry } from "./entriesRepo";
 import { loadPeople } from "./people";
 import { saveSettings } from "./settingsRepo";
@@ -110,7 +110,10 @@ export async function findCompletedMismatches(ctx: Ctx, progress?: Progress): Pr
     },
     progress,
   );
-  const tasks = (await getExistingWorkItems([...byTask.keys()])).filter((t) => t.type === ctx.settings.taskType);
+  const candidates = (await getExistingWorkItems([...byTask.keys()])).filter((t) => taskTypesOf(ctx.settings).includes(t.type));
+  // A type without Completed Work (Scrum) keeps the hours only in the entries: nothing to compare.
+  const withField = await Promise.all(candidates.map((t) => typeHasField({ type: t.type, project: t.project ?? ctx.projectName }, F.completed)));
+  const tasks = candidates.filter((_, i) => withField[i]);
   const mismatches = tasks
     .map((t) => ({ t, sum: completedMismatch(t.completed, byTask.get(t.id) ?? []) }))
     .filter((x): x is { t: (typeof tasks)[number]; sum: number } => x.sum !== null)

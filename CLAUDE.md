@@ -101,6 +101,11 @@ Idioma: UI, guia, commits e conversa em português; comentários de código em i
   à mão: criar, editar e excluir regravam a soma (`completedOf` em `domain/remaining.ts`). Task sem
   apontamento mantém o Completed. Divergência: aviso com **Ajustar** no grupo/aba do work item e
   *Configurações › Dados › Conferir o Completed das tasks*. O Remaining continua por diferença.
+- **Bug tratado como task** (desde a 0.12): `settings.taskTypes` (*Também apontar direto em*) lista os
+  tipos que recebem horas como Task (`isTask`, `taskTypesOf`); `taskType` continua sendo o tipo criado.
+  Esses tipos saem dos WI pai, concluem no estado da categoria Resolved quando têm um
+  (`concludesAsResolved`) e só gravam os campos de horas que o tipo tem (`onlyFieldsOfType`: o Bug e a
+  Task do Scrum não têm Completed Work).
 - **WI pai** é o nome na interface para o work item acima da task (tipos em *Tipos de WI pai*:
   User Story, Bug, TS, Rotina…). Não usar "US/Bug" em texto novo.
 - O hub tem Meu tempo, Resumo, Calendário (+ Time agora e Configurações para gestores). A aba

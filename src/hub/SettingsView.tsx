@@ -41,7 +41,7 @@ import { loadPeople } from "../common/data/people";
 import { isManager } from "../common/data/roles";
 import { saveSettings } from "../common/data/settingsRepo";
 import { plainOptions, type PickOption } from "../common/domain/options";
-import { DEFAULT_SETTINGS } from "../common/domain/settings";
+import { DEFAULT_SETTINGS, parentTypesOf, taskTypesOf } from "../common/domain/settings";
 import type { ActivityDef, ReasonDef, Settings, StateSettings } from "../common/domain/types";
 import { ErrorBar } from "../common/ui/components";
 import { useRunner } from "../common/ui/hooks";
@@ -190,10 +190,27 @@ export function SettingsView({ ctx, onSaved, initialSection }: { ctx: Ctx; onSav
             </SettingsCard>
             <SettingsCard title="Tipos de work item">
               <SettingRow first label="Tipos de WI pai" description='Tipos de work item com tasks embaixo (ex.: User Story, Bug, Rotina). Neles o "Iniciar" pergunta "O que você vai fazer?" e oferece as tasks padrão.'>
-                <MultiPicker ariaLabel="Tipos de WI pai" options={types} values={s.parentTypes} onChange={(v) => set({ parentTypes: v })} />
+                <MultiPicker
+                  ariaLabel="Tipos de WI pai"
+                  options={types}
+                  values={parentTypesOf(s)}
+                  onChange={(v) => set({ parentTypes: v, taskTypes: s.taskTypes.filter((t) => t === s.taskType || !v.includes(t)) })}
+                />
               </SettingRow>
-              <SettingRow label="Tipo de task" description="Onde as horas são apontadas (Completed e Remaining).">
-                <Picker ariaLabel="Tipo de task" options={types} value={s.taskType} onChange={(v) => set({ taskType: v })} />
+              <SettingRow label="Tipo de task" description="Onde as horas são apontadas (Completed e Remaining) e o tipo das tasks que o TicTask cria.">
+                <Picker ariaLabel="Tipo de task" options={types} value={s.taskType} onChange={(v) => set({ taskType: v, taskTypes: [v, ...s.taskTypes.filter((t) => t !== s.taskType && t !== v)] })} />
+              </SettingRow>
+              <SettingRow
+                label="Também apontar direto em"
+                description='Tipos que recebem horas como uma task, sem task embaixo. Use com Bug quando o time trata bugs como tasks (Bug filho da User Story). O "Concluir" leva ao estado Resolved, se o tipo tiver.'
+              >
+                <MultiPicker
+                  ariaLabel="Também apontar direto em"
+                  options={types && types.filter((o) => o.value !== s.taskType)}
+                  values={taskTypesOf(s).filter((t) => t !== s.taskType)}
+                  onChange={(v) => set({ taskTypes: [s.taskType, ...v], parentTypes: s.parentTypes.filter((t) => !v.includes(t)) })}
+                  placeholder="Nenhum"
+                />
               </SettingRow>
             </SettingsCard>
             <SettingsCard title="Apontamento">

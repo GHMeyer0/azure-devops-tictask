@@ -18,6 +18,7 @@ Service* do próprio Azure DevOps.
   apontamento é desfeito e a pessoa é avisada. Uma conferência acha e ajusta tasks com o Completed
   editado à mão.
 - **Na US/Bug**: escolha uma task sua ou crie uma nova pela descrição; crie as tasks padrão com um clique.
+  Times que tratam bug como task apontam direto no Bug filho da User Story.
 - **Estado da task** acompanha o trabalho, com motivos de pausa e próximo passo comentados na task e na US.
 - **Hub TicTask** (Boards): Meu tempo, Resumo (com exportação em PDF e CSV), Calendário e, para
   gestores, Time agora e Configurações. Meu tempo, Resumo e Calendário juntam as horas de todos os

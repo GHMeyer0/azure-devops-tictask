@@ -82,6 +82,28 @@ O grupo do TicTask funciona como "US" (escolher ou criar a task, somar as horas 
 listados em *Configurações › Geral › Tipos de WI pai*. O padrão é User Story, Technical Story e Bug; ajuste
 aos nomes do seu processo.
 
+## Bug tratado como task
+
+Há times que tratam bug como task (*Project settings › Team configuration › Working with bugs › Bugs are
+managed with tasks*): o Bug fica embaixo da User Story, no quadro da sprint, e não tem task embaixo.
+Nesse caso as horas vão no próprio Bug. Desde a 0.12:
+
+1. Em *Configurações › Geral › Também apontar direto em*, marque **Bug**. Ele sai de *Tipos de WI pai*.
+2. No Bug, o grupo e a aba funcionam como numa Task: **▶ Iniciar**, **+ Apontar**, Completed = soma dos
+   apontamentos e Remaining descontado. A User Story vai para Active ao começar, como com as tasks.
+3. Na User Story, **▶ Iniciar** e **+ Apontar** mostram os Bugs filhos junto com as tasks; **Tasks
+   padrão** continua criando Tasks.
+4. **Concluir** leva o Bug para **Resolved** quando o tipo tem esse estado (Agile e CMMI): quem corrige
+   resolve e quem testa fecha. Bugs Resolved saem de *Minhas tasks abertas*; iniciar trabalho num deles
+   pede confirmação e reabre.
+5. **Pausar** aponta o tempo e leva o Bug para o estado de pausa (**Stopped**) se o Bug tiver esse
+   estado. Sem ele, o Bug continua Active e não aparece em **Paradas**: para ter o mesmo controle das
+   tasks, inclua o estado Stopped no Bug do processo (como em [Estado Stopped na Task](#estado-stopped-na-task)).
+
+No processo **Scrum**, Bug e Task têm *Remaining Work*, mas não *Completed Work* nem *Original
+Estimate*. O TicTask grava só os campos que o tipo tem: as horas ficam nos apontamentos (Resumo,
+Calendário, exportação) e o Remaining é descontado.
+
 ## Tipo Rotina
 
 Para apontar [rotinas internas](Rotinas-internas.md) (treinamento, release notes, administrativo):

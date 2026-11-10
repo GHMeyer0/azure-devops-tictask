@@ -29,8 +29,10 @@ export type ExistingState = string | { name: string; category?: string };
  * state category decides, which also covers states with names of their own (e.g. "Em andamento",
  * "Concluído": seen in another organization on 06/11/2026 with "Closed" refused). Unknown states
  * (`existing` empty) keep the configuration; with no equivalent either, the configured state is kept.
+ * With `resolved` (a Bug logged on as a task), concluding goes to the type's state of category
+ * Resolved when it has one, and that state counts as closed (starting work there reopens it).
  */
-export function adaptStates(s: StateSettings, existing: ExistingState[]): StateSettings {
+export function adaptStates(s: StateSettings, existing: ExistingState[], opts: { resolved?: boolean } = {}): StateSettings {
   if (!existing.length) return s;
   const states = existing.map((x) => (typeof x === "string" ? { name: x, category: undefined } : x));
   const names = states.map((x) => x.name);
@@ -41,15 +43,16 @@ export function adaptStates(s: StateSettings, existing: ExistingState[]): StateS
   const pick = (configured: string, candidates: string[], byCategory: string[]) =>
     has(configured) ? configured : (candidates.find(has) ?? byCategory[0] ?? configured);
   const union = (a: string[], b: string[]) => [...new Set([...a, ...b])];
+  const resolved = opts.resolved ? inCategory("Resolved") : [];
   return {
     ...s,
     active: pick(s.active, ACTIVE_STATES, working),
-    closed: pick(s.closed, CLOSED_STATES, inCategory("Completed")),
+    closed: resolved[0] ?? pick(s.closed, CLOSED_STATES, inCategory("Completed")),
     pauseStates: s.pauseStates.filter(has),
     parentActive: pick(s.parentActive, ACTIVE_STATES, working),
     // States of the process that mean "not started" or "finished", whatever their names.
     autoActivateFrom: union(s.autoActivateFrom, inCategory("Proposed")),
-    closedStates: union(s.closedStates, inCategory("Completed", "Removed")),
+    closedStates: union(union(s.closedStates, inCategory("Completed", "Removed")), resolved),
     parentAutoActivateFrom: union(s.parentAutoActivateFrom, inCategory("Proposed")),
   };
 }

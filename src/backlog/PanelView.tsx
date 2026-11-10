@@ -2,6 +2,7 @@ import { Button, Caption1, Spinner, Text, Tooltip, makeStyles, tokens } from "@f
 import { AddRegular, ArrowClockwiseRegular, PlayRegular } from "@fluentui/react-icons";
 import { useCallback, useEffect, useState } from "react";
 import { isTask, logTime, startOnParent, startTimer } from "../common/actions";
+import { notOpenStates, parentTypesOf, taskTypesOf } from "../common/domain/settings";
 import { formatHours } from "../common/domain/time";
 import type { TaskInfo } from "../common/domain/types";
 import { SDK } from "../common/sdk";
@@ -71,7 +72,7 @@ export function PanelView() {
 
   const loadMine = useCallback(() => {
     if (!ctx) return;
-    searchTasks(ctx.projectName, ctx.settings.taskType, ctx.settings.states.closedStates, "")
+    searchTasks(ctx.projectName, taskTypesOf(ctx.settings), notOpenStates(ctx.settings), "")
       .then((list) => setMine(list.slice(0, 10)))
       .catch(() => setMine([]));
   }, [ctx]);
@@ -86,7 +87,7 @@ export function PanelView() {
 
   const start = (t: TaskInfo) => run(() => (isTask(ctx, t) ? startTimer(ctx, t) : startOnParent(ctx, t, "timer")));
   const log = (t: TaskInfo) => run(() => (isTask(ctx, t) ? logTime(ctx, t) : startOnParent(ctx, t, "log")));
-  const canWork = (t: TaskInfo) => isTask(ctx, t) || ctx.settings.parentTypes.includes(t.type);
+  const canWork = (t: TaskInfo) => isTask(ctx, t) || parentTypesOf(ctx.settings).includes(t.type);
 
   return (
     <div className={st.root}>
@@ -132,7 +133,7 @@ export function PanelView() {
                 </Button>
               </div>
             ) : (
-              <Caption1 className={st.muted}>Apontamento é feito em Tasks ou nos tipos {ctx.settings.parentTypes.join(", ")}.</Caption1>
+              <Caption1 className={st.muted}>Apontamento é feito nos tipos {[...taskTypesOf(ctx.settings), ...parentTypesOf(ctx.settings)].join(", ")}.</Caption1>
             )}
           </div>
         ))}

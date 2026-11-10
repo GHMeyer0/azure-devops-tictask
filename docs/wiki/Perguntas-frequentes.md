@@ -26,6 +26,12 @@ O processo exige descrição na task. Desde a 0.11.5 o TicTask cria tasks com de
 existente sem descrição, preenche com o título e avisa. Para outro campo obrigatório, o aviso diz qual
 preencher na task. Veja [Campos obrigatórios](Preparar-o-processo.md#campos-obrigatórios).
 
+**Meu time trata bug como task. Como aponto horas num Bug filho da User Story, sem task embaixo?**
+Desde a 0.12, um gestor marca **Bug** em *Configurações › Geral › Também apontar direto em*. O Bug passa
+a receber as horas como uma task (timer, apontamento, Completed e Remaining) e aparece entre as tasks da
+User Story. Concluir leva o Bug para Resolved. Veja
+[Bug tratado como task](Preparar-o-processo.md#bug-tratado-como-task).
+
 **Preciso pausar para tomar café?**
 Não. Pausar é largar a task por agora (outra task, reunião, almoço, fim do dia). O TicTask mede o
 esforço em cada task, não é ponto.

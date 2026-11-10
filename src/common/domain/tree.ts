@@ -91,6 +91,6 @@ export function isAssignedTo(t: TaskInfo, me: UserInfo): boolean {
 }
 
 /** Children of a parent that are my open tasks and were not logged today. */
-export function idleTasks(children: TaskInfo[], me: UserInfo, taskType: string, states: StateSettings, loggedToday: Set<number>): TaskInfo[] {
-  return children.filter((c) => c.type === taskType && isAssignedTo(c, me) && !isClosedState(c.state, states) && !loggedToday.has(c.id));
+export function idleTasks(children: TaskInfo[], me: UserInfo, taskTypes: string[], states: StateSettings, loggedToday: Set<number>): TaskInfo[] {
+  return children.filter((c) => taskTypes.includes(c.type) && isAssignedTo(c, me) && !isClosedState(c.state, states) && !loggedToday.has(c.id));
 }

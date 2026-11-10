@@ -7,6 +7,10 @@ Na US, Technical Story ou Bug, o grupo **TicTask** soma as horas das tasks filha
 
 Se o seu timer estiver rodando em outra task, ele aparece logo abaixo dos botões, com pausar e concluir.
 
+Se o seu time trata bug como task (Bug filho da User Story, sem task embaixo), o Bug funciona como uma
+[Task](Usar-numa-Task.md) e aparece entre as tasks da User Story: veja
+[Bug tratado como task](Preparar-o-processo.md#bug-tratado-como-task).
+
 ## "O que você vai fazer?"
 
 **▶ Iniciar** e **+ Apontar** na US/Bug abrem este diálogo:
